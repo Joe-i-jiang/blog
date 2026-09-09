@@ -10,7 +10,7 @@ authors: ['default']
 
 ## Driver Core: Linux通用设备模型
 
-它是最底层，最基础的基础架构。比如开发简单的驱动，不依靠某个控制器的，基础驱动，都使用了它。
+Driver Core 是 Linux 通用设备模型的基础设施，很多 bus、device、driver、class 以及 bind/probe/sysfs 机制都建立在它之上。
 
 ```
 Driver Core
@@ -43,9 +43,9 @@ I2C
 
 ### 最基础字符设备不一定会做匹配
 
-对于前期联系的字符设备驱动，不一定会匹配，因为它没有match。它同样是用了通用Core模型来创建。
+最基础的 cdev 本身不要求存在 bus/device/driver 的匹配过程。
 
-match是匹配的基本要素，可以在dts上描述，也可以在驱动device层来描述。此时最基础的字符设备就会通过platform bus来匹配。
+如果把字符设备放进 platform_driver 中，则先由 platform bus 完成匹配并进入 probe，再在 probe 中注册 cdev。
 
 由此引出了一个结论，bus不管它是不是有真实的硬件，有device和driver，以及match就会做匹配，即使是架空的字符设备。
 
