@@ -1,7 +1,7 @@
 ---
 title: linux内核实践-qemu模拟篇01
 date: '2026-12-09'
-lastmod: '2026-12-09'
+lastmod: '2026-12-17'
 tags: ['笔记', 'qemu', 'uboot']
 draft: false
 summary: '学习linux内核，通过qemu模拟实践方式，学习从启动到应用层的整个过程'
@@ -185,3 +185,47 @@ sudo umount mnt/rootfs
 #取消建立
 sudo losetup -d /dev/loop8
 ```
+
+### 启动内核
+
+启动内核除了`myvirt.dtb`和`Image`作为设备树，内核，还需要将rootfs作为文件系统也拷贝进去。
+
+1. 首先需要扫描文件
+
+```shell
+virtio scan #扫描文件
+fatls virtio 0:1 / #显示文件，其中0:1是指 第 0 个设备，第 1 个分区
+
+bdinfo #查询板级信息
+```
+
+2. 分配内存空间
+
+前面申请了1个G的物理内存空间，而需要启动内核，需要先分配空间，需要提前从板级信息或者printenv环境变量，先预设一下为启动项分配空间。
+
+```shell
+setenv kernel_addr_r 0x40400000
+setenv fdt_addr_r 0x47000000
+setenv ramdisk_addr_r 0x48000000
+```
+
+3. 加载内核
+
+```shell
+fatload virtio 0:1 ${kernel_addr_r} Image
+fatload virtio 0:1 ${fdt_addr_r} myvirt.dtb
+fatload virtio 0:1 ${ramdisk_addr_r} rootfs.cpio.gz
+setenv initrd_size ${filesize} #用于后续加载时配置fs大小
+```
+
+4. 运行内核
+
+```shell
+setenv bootargs "console=ttyAMA0 rdinit=/init"
+#booti 内核地址 initramfs地址:大小 设备树地址
+booti ${kernel_addr_r} ${ramdisk_addr_r}:${initrd_size} ${fdt_addr_r}
+```
+
+### 小结
+
+本章后出现了一些问题，请看[下一章](./linux内核实践-qemu模拟篇问题侧01.md)
